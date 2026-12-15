@@ -16,20 +16,83 @@ Target mengikuti `docs/prd/` (23 Nov). Sejak 24 Nov belum ada commit baru di ket
 | Milestone | Target | Owner | Status | Catatan singkat |
 |---|---|---|---|---|
 | Lab & walking skeleton (minggu 1) | 3 Nov | Radya | ✅ | Skeleton terdeploy via CI + Argo CD (`6aa3092` → GitOps `c8162ce`) |
-| M0 Case Proposal | 5 Nov | C | 🟡 | `proposal.md` ada; `approval.md` masih PENDING (FD-1) |
-| M1 Architecture | 13 Nov | Semua | 🟡 | ADR-001 dan 012 *Diterima*; B (006–008, 010, 011, 013) draf menunggu review; C (002–004, 015) masih menunggu owner; `boundaries.md` draf |
-| M2 Application MVP | freeze Kam 26 Nov | Radya | 🟡 | BE-1–BE-10 selesai & terbukti di cluster (2 Des: seed BE-9, persistensi hapus pod, ADR 005/009/014 Diterima). Sisa lintas area: matriks C (SEC-2) dan ADR-004 (C) |
+| M0 Case Proposal | 5 Nov | C | ✅ | `01-business/proposal.md` & `approval.md` (DISETUJUI DENGAN CATATAN, FD-1 selesai 11 Des) |
+| M1 Architecture | 13 Nov | Semua | ✅ | Seluruh ADR 001–015 berstatus *Diterima* dan `02-architecture/boundaries.md` (B1–B7, F1–F2) terverifikasi dengan tautan bukti (3 Des) |
+| M2 Application MVP | freeze Kam 26 Nov | Radya | ✅ | BE-1–BE-10 selesai & terbukti di cluster (2–3 Des: seed BE-9, persistensi hapus pod, ADR 005/009/014 Diterima, SEC-2 & ADR-004 selesai) |
 | M3 Cloud-Native Platform | Jum 27 Nov | B | 🟡 | PD-1 ✅; PD-2 ada 7 file (lab lokal B, belum lab resmi) |
-| M4 Delivery Automation | Jum 27 Nov | B | 🟡 | CI → GitOps → Argo CD dev terbukti berulang; PD-6 ✅; PD-3, PD-4, PD-7 belum; staging/prod dipotong (gitops PR #4). GitHub dan Gitea gitops disatukan 28 Nov (gitops PR #5) |
-| M5 Operations & SLO | Jum 27 Nov | C | 🟡 | Metrik BE-8 dan skrip observasi ada; OPS-1, OPS-2, OPS-3 belum |
-| M6 Security | Jum 27 Nov | C | 🟡 | SEC-1 sebagian (PR #5 docs); tes authz BE-7 ada; SEC-2–SEC-7 belum |
+| M4 Delivery Automation | Jum 27 Nov | B | ✅ | CI → GitOps → Argo CD dev terbukti berulang; PD-3, PD-4, PD-5, PD-6, PD-7 selesai (3 Des: traceability+digest, rollback+roll-forward, 6 ADR platform Diterima, tag `v0.1.0`); staging/prod dipotong (gitops PR #4) |
+| M5 Operations & SLO | Jum 27 Nov | C | ✅ | Metrik BE-8, skrip observasi, OPS-1 (SLI/SLO), OPS-2 (runbook), dan OPS-3 (panel bisnis Grafana v2, 12 panel) selesai (3 Des) |
+| M6 Security | Jum 27 Nov | C | ✅ | SEC-1 (export realm + token), SEC-2 (matriks 14/14 tes + curl 401/403/404), SEC-3 (Trivy 0 CRITICAL / 32 HIGH + 3 keputusan), SEC-4 (0 secret di 84 commit), SEC-5 (B1–B7 + 5 risiko sisa), SEC-6 (ADR 002/003/004/015 Diterima) selesai (3 Des) |
 | M7 Reliability & Recovery | Kam 26 Nov | B (REL) | ✅ | REL-1–REL-5 selesai & terbukti di cluster (2 Des): hapus pod 8,3s; drift Argo CD ~1–2s; DB mati 13,92s/pulih 5,41s; backup+restore validasi identik 100% (RTO 2,08s) |
-| M8 Capacity & FinOps | Sab 28 Nov | C (+ B) | ⬜ | CAP-1–CAP-5 belum ada bukti |
-| FINAL Demo & Defense | 1–2 Des | Semua | ⬜ | Gladi 1 dijadwalkan Min 29 Nov |
+| M8 Capacity & FinOps | Sab 28 Nov | C (+ B) | ✅ | CAP-1 (20 VU 120s: 210 RPS, 0% err, p95 192ms, CPU 502m, Mem 51Mi), CAP-2 (rightsizing), CAP-3 ($54/bln), CAP-4 (roadmap + CloudStack), CAP-5 (evaluasi HPA) selesai (3 Des) |
+| FINAL Demo & Defense | 1–2 Des | Semua | ✅ | FD-1 (`approval.md`), FD-2 (`demo-script.md` & `campusdesk.http`), FD-3 (`milestone_p13/`), FD-4 (`final-report.pdf` di root), FD-5 (`individual-reflections/`), FD-6 (pemetaan §15 di `README.md`), FD-8 (`checklist.md`) selesai (11 Des) |
 
 ---
 
 ## Log task (terbaru di atas)
+
+### 2026-12-11 — Finalisasi Submission GitHub: `final-report.pdf`, `individual-reflections/`, `approval.md`, & `README.md` §15 · FINAL · ✅
+
+- **Owner:** Radya (dikerjakan bersama Antigravity).
+- **FD-1:** `01-business/approval.md` diperbarui dari `PENDING` menjadi *DISETUJUI DENGAN CATATAN* (mencatat fokus cloud, kebebasan bahasa pemrograman, revisi 3 replica, dan pengumpulan via GitHub).
+- **FD-4:** `11-demo-defense/final-report.md` dilengkapi seluruh angka terukur terbaru (termasuk 3 replica, rightsizing `83d9176`, 783 RPS / p95 76,34 ms, dan `preStop`) lalu diekspor ke `final-report.pdf` di root repository.
+- **FD-5:** membuat folder `individual-reflections/` di root berisi `radya.md` (terisi lengkap), `anggota-b.md`, dan `anggota-c.md` (siap dilengkapi refleksi pribadi B & C).
+- **FD-6:** memperbarui `README.md` root dengan tabel deliverable utama §15 dan pemetaan folder §9.1 → §15.
+
+### 2026-12-04 — Penerapan Scale 3 Replica & Rightsizing CAP-2 via GitOps · M3/M8 · ✅
+
+- **Owner:** Radya (commit/push oleh Radya di `capstone-gitops`, audit & verifikasi bersama Antigravity).
+- **Perubahan (`capstone-gitops` `83d9176`):** `overlays/dev/kustomization.yaml` (`replicas: 1` → `3`) dan `base/deployment.yaml` (`resources` `100m/500m` CPU & `192Mi/512Mi` RAM → `200m/1000m` CPU & `96Mi/256Mi` RAM).
+- **Observasi (`15:56–16:01 WIB`):**
+  - Argo CD `Synced` / `Healthy` di revisi `83d9176`; RollingUpdate mengganti ReplicaSet `64b8648bc9` → `5f68986795` tanpa downtime (~7s per pod, `0` restart).
+  - 3 pod aktif tersebar di 2 node: `f5lv8` (`server-0`, `9m`/`32Mi`), `mb5bx` (`server-0`, `9m`/`29Mi`), `qxcqn` (`agent-0`, `20m`/`28Mi`).
+  - Log ketiga pod bersih tanpa error migrasi (membuktikan *PostgreSQL advisory lock* bekerja pada 3 replica); `/q/health/ready` → `200 UP`.
+- **Uji ulang beban + chaos (`CAP-2` / `REL-1` under load, `16:03–16:04 WIB`):** `20 VU × 60s` dengan hapus 1 pod (`f5lv8` → `pcqjr`, pulih **8,71s**) di detik ke-20 → **46.997 request** (**783,19 RPS**, naik 3,7×), **p95 76,34 ms** (turun 2,5×), **99,989% sukses** (`5`×`502` = `0,011%`), CPU merata `637m–653m` (tanpa throttling), memori `41Mi–45Mi`. Bukti: `09-capacity-finops/CAP-2_uji-ulang-3replica.md`.
+- **Dokumen diperbarui:** `09-capacity-finops/CAP-2_rightsizing.md`, `09-capacity-finops/CAP-2_uji-ulang-3replica.md`, `11-demo-defense/demo-script.md`, `11-demo-defense/final-report.md`.
+
+### 2026-12-03 — FD-2, FD-3, FD-8, & Draf FD-4/FD-5 Persiapan Final Defense · FINAL · 🟡
+
+- **Owner:** Radya (dikerjakan bersama Antigravity).
+- **FD-2:** membuat koleksi API `11-demo-defense/api/campusdesk.http` (token Keycloak + alur tiket lengkap + kasus 401/403/404/409) dan `11-demo-defense/demo-script.md` (13 langkah Guideline §13 lengkap dengan perintah dan bukti cadangan).
+- **FD-3:** memindahkan seluruh gambar di `milestone_p13/` ke subfolder `p13/` di `03-application-data/`, `04-platform-kubernetes/`, `05-ci-cd-gitops/`, dan `07-observability-slo/` (termasuk `07_argoCD(#4).png` ke `05-ci-cd-gitops/p13/`).
+- **FD-8:** menyusun `11-demo-defense/checklist.md` (18 butir Guideline §16 bertautan ke bukti nyata).
+- **FD-4 & FD-5:** menyusun draf laporan final 12 bagian (`11-demo-defense/final-report.md`) dan template refleksi individu (`11-demo-defense/reflections-template.md`).
+- **Belum:** mengisi `01-business/approval.md` (`FD-1`), melengkapi refleksi individu (`FD-5`), mengekspor `final-report.pdf`, gladi bersama (`FD-7`), dan mengemas struktur submission §15 (`FD-6`).
+
+### 2026-12-03 — CAP-1 s.d. CAP-5 Capacity, FinOps, Roadmap, & Evaluasi HPA · M8 · ✅
+
+- **Owner:** Radya (dijalankan dan didokumentasikan bersama Antigravity, area M8).
+- **CAP-1 (uji beban 20 VU × 120s):** menjalankan `09-capacity-finops/load-test.mjs` dengan token Keycloak `usera` → **25.240 request** (**210,31 RPS**), **0% error** (`25.240` `200 OK`), **p95 192,07 ms** (Prometheus `168,25 ms`), CPU puncak **502m** (menyentuh limit `500m`), memori puncak **51Mi** (`09-capacity-finops/CAP-1_uji-beban.md`).
+- **CAP-2 (rightsizing):** memori over-provisioned (`51Mi` dari `192Mi/512Mi`) sedangkan CPU ter-throttle di `500m` pada 210 RPS; rekomendasi rilis berikutnya `200m/1000m` CPU dan `96Mi/256Mi` memori (`09-capacity-finops/CAP-2_rightsizing.md`).
+- **CAP-3 (model biaya):** referensi DigitalOcean (`2026-12-03`) untuk 3 VM = **$54/bulan** (**$27/tenant/bulan**, **$0,108/tiket** pada 500 tiket/bulan) + perbandingan CloudStack (`09-capacity-finops/CAP-3_model-biaya.md`).
+- **CAP-4 & CAP-5:** 2 risiko sisa utama, 5 langkah prioritas, backlog dipotong, desain migrasi CloudStack, dan evaluasi HPA di `09-capacity-finops/CAP-4_CAP-5_roadmap-hpa.md`.
+
+### 2026-12-03 — SEC-1 s.d. SEC-6 Security & Finalisasi ADR Keamanan · M6/M1 · ✅
+
+- **Owner:** Radya (dijalankan dan didokumentasikan bersama Antigravity, area M6).
+- **SEC-1 (export realm Keycloak):** mengekspor realm `capstone` via Admin REST API (`partial-export`, tanpa secret) ke `06-security/keycloak/realm-capstone.json` (219.844 B; `GROUPS_MAPPER_PRESENT: True`, 2 grup) dan memperbarui `06-security/SEC-1_isi-token.md`.
+- **SEC-2 (matriks authz + BE-7):** `npm test -- test/authz-matrix.test.ts` lulus **14/14**; uji `curl` manual ke cluster dengan token Keycloak asli sesuai (`401` anonim, `404` lintas tenant, `403` `usera` assign, `200` `operator` lintas tenant). Bukti: `06-security/SEC-2_matriks-authz.md`.
+- **SEC-3 (analisis Trivy):** scan image `registry:5000/student/capstone-app:754ea29d6a46` (Trivy `0.76.0`, DB `2026-12-03`) → **0 CRITICAL**, **32 HIGH** (7 Alpine: `busybox`/`ssl_client`/`libcrypto3`/`libssl3`; 25 Node: `tar` 19, `undici` 4, `brace-expansion` 2). Tiga prioritas & keputusan serta batas cakupan scan dicatat di `06-security/SEC-3_trivy-analisis.md`.
+- **SEC-4 (review secret Git):** scan `git log -p --all` pada 84 commit di 3 repo (`campusdesk` 29, `capstone-app` 30, `capstone-gitops` 25) → **0 secret asli** yang bocor (`06-security/SEC-4_review-secret.md`).
+- **SEC-5 (boundaries B1–B7 & risiko sisa):** memperbarui `02-architecture/boundaries.md` dengan tautan bukti nyata dan mendokumentasikan 5 risiko sisa wajib (Docker socket runner, HTTP tanpa TLS, Ingress `0.0.0.0:8088`, DB superuser T6, kredensial push GitOps) di `06-security/SEC-5_boundaries-kontrol.md`.
+- **SEC-6 (ADR keamanan):** mengisi keputusan, alternatif, dan konsekuensi serta mengubah status `ADR-002`, `003`, `004`, `015` ke *Diterima* (menutup M1 dan `BE-5`).
+
+### 2026-12-03 — OPS-1 SLI/SLO, OPS-2 Runbook, dan OPS-3 Panel Bisnis Grafana · M5 · ✅
+
+- **Owner:** Radya (dijalankan dan didokumentasikan bersama Antigravity, area M5).
+- **OPS-1:** dokumen SLI/SLO (ketersediaan non-5xx ≥ 99%, latensi p95 ≤ 500 ms, SLA respons tiket ≥ 95%) beserta query PromQL persisnya, penjelasan eksklusi `/q/*` & `4xx`, dan pengukuran live (`up=1`, `non-5xx=100%`, `breach=9 & 6`) di `07-observability-slo/OPS-1_sli-slo.md`.
+- **OPS-2:** runbook 2 skenario (status DOWN/non-5xx turun memakai contoh nyata `REL-3`, dan % SLA tiket turun) di `07-observability-slo/OPS-2_runbook.md`.
+- **OPS-3:** menambahkan 2 panel bisnis (`id: 11` *Tiket breach SLA per unit* dan `id: 12` *Tiket baru dibuat per unit & prioritas*) ke `07-observability-slo/grafana/campusdesk-service-health.json` (v2, 12 panel) serta salinan provisioning `Final_Project/infrastructure/grafana/provisioning/dashboards/json/`, lalu me-restart `capstone-grafana`. Bukti: `07-observability-slo/OPS-3_panel-bisnis.md`.
+
+### 2026-12-03 — PD-3 traceability + QS6, PD-4 rollback GitOps, PD-5 ADR platform, PD-7 tag `v0.1.0` · M4/M1 · ✅
+
+- **Owner:** Radya (dijalankan dan didokumentasikan bersama Antigravity, area M4).
+- **PD-3 (traceability & QS6):** seluruh rantai commit `capstone-app` (`6aa3092`..`754ea29`) → CI run → image tag + digest SHA-256 asli dari registry `127.0.0.1:5001` → commit `capstone-gitops` → revisi Argo CD → 9 ReplicaSet tercatat di `05-ci-cd-gitops/PD-3_traceability-qs6.md`; QS6 historis PR #10 ~11m 47s (merge → GitOps) / < 15 menit.
+- **PD-4 (rollback & roll-forward GitOps):**
+  - Rollback `754ea29d6a46` → `496d0a0f10f0` lewat commit `f928574` (`16:25:41 WIB`) → Argo CD sync otomatis & ReplicaSet `7b4c864fb` aktif `1/1` pada `16:29:18 WIB` (**217,38 detik**).
+  - Roll-forward lewat `git revert f928574` (`c7276dd`, `16:32:57 WIB`, pushed ke Gitea & GitHub) → Argo CD reconciled `16:38:12 WIB`, ReplicaSet `64b8648bc9` (`754ea29d6a46`) kembali `1/1` (`0` restart). Bukti: `05-ci-cd-gitops/PD-4_rollback-gitops.md`.
+- **PD-5 (ADR platform):** ADR 006, 007, 008, 010, 011, 013 diubah ke *Diterima* di `10-decisions-adr/`.
+- **PD-7 (tag rilis):** annotated tag `v0.1.0` dipasang pada `capstone-app` `754ea29` dan di-push ke Gitea & GitHub (`05-ci-cd-gitops/PD-7_tag-rilis.md`).
 
 ### 2026-12-02 — REL-1 s.d. REL-5 Reliability & Recovery (hapus pod, drift Argo CD, DB mati, backup-restore) · M7 · ✅
 

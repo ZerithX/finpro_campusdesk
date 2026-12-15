@@ -1,0 +1,59 @@
+CampusDesk - perintah dan output per milestone
+Waktu          : 2026-11-24 14:46:31 SEAST
+capstone-app   : 754ea29   portofolio: 66782ab
+
+== 09 Capacity & FinOps (M8) ==
+
+# Pemakaian node
+$ kubectl top nodes
+NAME                    CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)   
+k3d-capstone-agent-0    65m          0%       856Mi           10%         
+k3d-capstone-server-0   146m         0%       1215Mi          15%         
+-- Enter untuk lanjut --
+# Pemakaian pod
+$ kubectl -n $NS top pod
+NAME                            CPU(cores)   MEMORY(bytes)   
+capstone-app-64b8648bc9-9nr5k   8m           35Mi            
+-- Enter untuk lanjut --
+# Requests dan limits
+$ kubectl -n $NS get deploy $DEPLOY -o jsonpath="{.spec.template.spec.containers[0].resources}" && echo
+{"limits":{"cpu":"500m","memory":"512Mi"},"requests":{"cpu":"100m","memory":"192Mi"}}
+-- Enter untuk lanjut --
+# Kapasitas node yang sudah dialokasikan
+$ kubectl describe nodes | grep -A8 "Allocated resources"
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests    Limits
+  --------           --------    ------
+  cpu                200m (1%)   0 (0%)
+  memory             140Mi (1%)  170Mi (2%)
+  ephemeral-storage  0 (0%)      0 (0%)
+  hugepages-1Gi      0 (0%)      0 (0%)
+  hugepages-2Mi      0 (0%)      0 (0%)
+--
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests    Limits
+  --------           --------    ------
+  cpu                100m (0%)   500m (2%)
+  memory             192Mi (2%)  512Mi (6%)
+  ephemeral-storage  0 (0%)      0 (0%)
+  hugepages-1Gi      0 (0%)      0 (0%)
+  hugepages-2Mi      0 (0%)      0 (0%)
+-- Enter untuk lanjut --
+# Pemakaian container lab
+$ docker stats --no-stream --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}"
+NAME                    CPU %     MEM USAGE / LIMIT
+capstone-gitea-runner   0.00%     190.5MiB / 7.609GiB
+capstone-grafana        1.50%     715.5MiB / 7.609GiB
+capstone-prometheus     0.45%     120.1MiB / 7.609GiB
+k3d-capstone-serverlb   0.00%     33.96MiB / 7.609GiB
+k3d-capstone-agent-0    10.71%    858.3MiB / 7.609GiB
+k3d-capstone-server-0   12.43%    1.186GiB / 7.609GiB
+capstone-gitea          0.33%     210.1MiB / 7.609GiB
+capstone-postgres       0.00%     54.66MiB / 7.609GiB
+capstone-registry       0.03%     25.55MiB / 7.609GiB
+capstone-keycloak       0.24%     900MiB / 7.609GiB
+-- Enter untuk lanjut --
+Selesai 2026-11-24 14:46:37 SEAST; perintah gagal: 0
+Hasil tersimpan: 11-demo-defense/checks/commands-20261124-144630.txt
