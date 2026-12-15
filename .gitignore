@@ -8,3 +8,7 @@ evidence-raw/
 .github/modernize/
 .claude/
 
+
+node_modules/
+.env
+
