@@ -1,0 +1,134 @@
+### CampusDesk — Koleksi API Demo & Verifikasi (VS Code REST Client)
+### Jalankan berurutan dari atas ke bawah saat demo defense (FD-2).
+
+@baseUrl = http://capstone.localhost:8088
+@kcTokenUrl = http://localhost:8081/realms/capstone/protocol/openid-connect/token
+@clientId = capstone-app
+
+### 0. Health & OpenAPI (tanpa token)
+GET {{baseUrl}}/q/health/ready
+
+###
+GET {{baseUrl}}/q/metrics
+
+###
+GET {{baseUrl}}/q/swagger-ui
+
+### ============================================================
+### 1. Ambil Token Keycloak (password lab = username)
+### ============================================================
+
+# @name loginUserA
+POST {{kcTokenUrl}}
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id={{clientId}}&username=usera&password=usera
+
+###
+# @name loginUserB
+POST {{kcTokenUrl}}
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id={{clientId}}&username=userb&password=userb
+
+###
+# @name loginOperator
+POST {{kcTokenUrl}}
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id={{clientId}}&username=operator&password=operator
+
+###
+# @name loginAdmin
+POST {{kcTokenUrl}}
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id={{clientId}}&username=appadmin&password=appadmin
+
+### ============================================================
+### 2. Alur Inti Demo (Langkah #2 & #7)
+### ============================================================
+
+@tokenA = {{loginUserA.response.body.access_token}}
+@tokenB = {{loginUserB.response.body.access_token}}
+@tokenOp = {{loginOperator.response.body.access_token}}
+@tokenAdmin = {{loginAdmin.response.body.access_token}}
+
+### 2a. Anonim tanpa token -> 401
+GET {{baseUrl}}/api/tickets
+
+### 2b. usera cek unit miliknya -> 200 (hanya tenant-a)
+GET {{baseUrl}}/api/units
+Authorization: Bearer {{tokenA}}
+
+### 2c. Cek kebijakan SLA -> 200
+GET {{baseUrl}}/api/sla-policies
+Authorization: Bearer {{tokenA}}
+
+### 2d. usera buat tiket KRITIS -> 201 (tenggat +30m / +240m)
+# @name createTicketA
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{tokenA}}
+Content-Type: application/json
+
+{
+  "title": "Demo Defense: Proyektor Ruang Sidang Mati",
+  "description": "Butuh pengecekan segera sebelum sidang dimulai",
+  "category": "PERANGKAT",
+  "priority": "KRITIS"
+}
+
+###
+@ticketIdA = {{createTicketA.response.body.id}}
+
+### 2e. userb mencoba akses tiket tenant-a -> 404 (isolasi lintas tenant, ADR-003)
+GET {{baseUrl}}/api/tickets/{{ticketIdA}}
+Authorization: Bearer {{tokenB}}
+
+### 2f. usera mencoba assign tiket -> 403 (RBAC)
+POST {{baseUrl}}/api/tickets/{{ticketIdA}}/assign
+Authorization: Bearer {{tokenA}}
+
+### 2g. operator assign tiket -> 200 (status OPEN -> ASSIGNED, first_response_at terisi)
+POST {{baseUrl}}/api/tickets/{{ticketIdA}}/assign
+Authorization: Bearer {{tokenOp}}
+
+### 2h. operator mencoba transisi tidak valid (ASSIGNED -> RESOLVED lompati IN_PROGRESS) -> 409
+POST {{baseUrl}}/api/tickets/{{ticketIdA}}/status
+Authorization: Bearer {{tokenOp}}
+Content-Type: application/json
+
+{
+  "status": "RESOLVED"
+}
+
+### 2i. operator ubah status ASSIGNED -> IN_PROGRESS -> 200
+POST {{baseUrl}}/api/tickets/{{ticketIdA}}/status
+Authorization: Bearer {{tokenOp}}
+Content-Type: application/json
+
+{
+  "status": "IN_PROGRESS"
+}
+
+### 2j. operator selesaikan IN_PROGRESS -> RESOLVED -> 200
+POST {{baseUrl}}/api/tickets/{{ticketIdA}}/status
+Authorization: Bearer {{tokenOp}}
+Content-Type: application/json
+
+{
+  "status": "RESOLVED"
+}
+
+### 2k. usera (pelapor) tutup tiket RESOLVED -> CLOSED -> 200
+POST {{baseUrl}}/api/tickets/{{ticketIdA}}/status
+Authorization: Bearer {{tokenA}}
+Content-Type: application/json
+
+{
+  "status": "CLOSED"
+}
+
+### 2l. appadmin lihat laporan SLA semua unit -> 200
+GET {{baseUrl}}/api/reports/sla
+Authorization: Bearer {{tokenAdmin}}

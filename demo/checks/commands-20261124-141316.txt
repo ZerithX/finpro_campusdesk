@@ -1,0 +1,483 @@
+CampusDesk - perintah dan output per milestone
+Waktu          : 2026-11-24 14:13:18 SEAST
+capstone-app   : 754ea29   portofolio: 66782ab
+
+== 03 Application & Data (M2) ==
+
+# Aplikasi dan database sehat
+$ curl -sS --max-time 15 $APP_URL/q/health/ready && echo
+{"status":"UP","checks":[{"name":"database","status":"UP"}]}
+
+# usera hanya melihat unitnya
+$ curl -sS --max-time 15 -H "Authorization: Bearer $USERA" $APP_URL/api/units && echo
+[{"id":1,"code":"tenant-a","name":"Fakultas A"}]
+
+# Daftar tiket usera
+$ curl -sS --max-time 15 -H "Authorization: Bearer $USERA" $APP_URL/api/tickets | head -c 800 && echo
+[{"id":3,"unit":"tenant-a","title":"Uji BE-5 A","description":"Uji alur di cluster","category":"JARINGAN","priority":"KRITIS","status":"CLOSED","reporter":"usera","assignee":"operator","createdAt":"2026-11-23T16:21:01.035Z","responseDueAt":"2026-11-23T16:51:01.035Z","resolveDueAt":"2026-11-23T20:21:01.035Z","firstResponseAt":"2026-11-23T16:21:01.177Z","resolvedAt":"2026-11-23T16:21:01.224Z","closedAt":"2026-11-23T16:21:01.234Z"},{"id":1,"unit":"tenant-a","title":"Uji BE-4 A","description":"Uji manual di cluster","category":"JARINGAN","priority":"KRITIS","status":"OPEN","reporter":"usera","assignee":null,"createdAt":"2026-11-23T15:09:43.006Z","responseDueAt":"2026-11-23T15:39:43.006Z","resolveDueAt":"2026-11-23T19:09:43.006Z","firstResponseAt":null,"resolvedAt":null,"closedAt":null}]
+
+# Target SLA per prioritas
+$ curl -sS --max-time 15 -H "Authorization: Bearer $USERA" $APP_URL/api/sla-policies && echo
+[{"priority":"KRITIS","responseMinutes":30,"resolveMinutes":240},{"priority":"TINGGI","responseMinutes":60,"resolveMinutes":480},{"priority":"SEDANG","responseMinutes":240,"resolveMinutes":1440},{"priority":"RENDAH","responseMinutes":480,"resolveMinutes":4320}]
+
+# Laporan SLA per unit (admin)
+$ curl -sS --max-time 15 -H "Authorization: Bearer $ADMIN" $APP_URL/api/reports/sla && echo
+[{"unit":"tenant-a","ticketCount":2,"avgFirstResponseMinutes":0,"responseBreachedCount":1,"responseWithinSlaPercent":50},{"unit":"tenant-b","ticketCount":2,"avgFirstResponseMinutes":0,"responseBreachedCount":1,"responseWithinSlaPercent":50}]
+
+# Data tersimpan di PostgreSQL
+$ docker exec $PG_CONTAINER psql -U $PG_USER -d $PG_DB -c "select u.code, t.status, t.priority, count(*) from tickets t join units u on u.id=t.unit_id group by 1,2,3 order by 1,2,3"
+   code   | status | priority | count 
+----------+--------+----------+-------
+ tenant-a | OPEN   | KRITIS   |     1
+ tenant-a | CLOSED | KRITIS   |     1
+ tenant-b | OPEN   | KRITIS   |     1
+ tenant-b | CLOSED | KRITIS   |     1
+(4 rows)
+
+
+# Tabel yang ada
+$ docker exec $PG_CONTAINER psql -U $PG_USER -d $PG_DB -c "\dt"
+                 List of relations
+ Schema |         Name          | Type  |  Owner   
+--------+-----------------------+-------+----------
+ public | audit_log             | table | capstone
+ public | flyway_schema_history | table | capstone
+ public | sla_policy            | table | capstone
+ public | tickets               | table | capstone
+ public | units                 | table | capstone
+(5 rows)
+
+
+== 04 Platform Kubernetes (M3) ==
+
+# Context dan node cluster
+$ kubectl config current-context; kubectl get nodes -o wide
+k3d-capstone
+NAME                    STATUS   ROLES           AGE   VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE           KERNEL-VERSION                      CONTAINER-RUNTIME
+k3d-capstone-agent-0    Ready    <none>          27d   v1.35.5+k3s1   172.30.0.2    <none>        K3s v1.35.5+k3s1   6.18.58.1-microsoft-standard-WSL2   containerd://2.2.3-k3s1
+k3d-capstone-server-0   Ready    control-plane   27d   v1.35.5+k3s1   172.30.0.3    <none>        K3s v1.35.5+k3s1   6.18.58.1-microsoft-standard-WSL2   containerd://2.2.3-k3s1
+
+# Namespace
+$ kubectl get ns
+NAME              STATUS   AGE
+argocd            Active   27d
+capstone          Active   27d
+capstone-smoke    Active   27d
+default           Active   27d
+kube-node-lease   Active   27d
+kube-public       Active   27d
+kube-system       Active   27d
+
+# Workload, Service, Ingress
+$ kubectl -n $NS get deploy,rs,pod,svc,ingress -o wide
+NAME                           READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                            SELECTOR
+deployment.apps/capstone-app   1/1     1            1           27d   app          registry:5000/student/capstone-app:754ea29d6a46   app=capstone-app
+
+NAME                                      DESIRED   CURRENT   READY   AGE    CONTAINERS   IMAGES                                            SELECTOR
+replicaset.apps/capstone-app-5647f98fb6   0         0         0       22d    app          registry:5000/student/capstone-app:6aa3092464c0   app=capstone-app,pod-template-hash=5647f98fb6
+replicaset.apps/capstone-app-5bf4449848   0         0         0       14d    app          registry:5000/student/capstone-app:d35da363e4c2   app=capstone-app,pod-template-hash=5bf4449848
+replicaset.apps/capstone-app-5cb6999654   0         0         0       16h    app          registry:5000/student/capstone-app:0ccd99d22fab   app=capstone-app,pod-template-hash=5cb6999654
+replicaset.apps/capstone-app-64b8648bc9   1         1         1       35m    app          registry:5000/student/capstone-app:754ea29d6a46   app=capstone-app,pod-template-hash=64b8648bc9
+replicaset.apps/capstone-app-697dcd75cd   0         0         0       16h    app          registry:5000/student/capstone-app:74e4beb9c509   app=capstone-app,pod-template-hash=697dcd75cd
+replicaset.apps/capstone-app-76f844986d   0         0         0       40m    app          registry:5000/student/capstone-app:70ef050084f2   app=capstone-app,pod-template-hash=76f844986d
+replicaset.apps/capstone-app-77d974b8b5   0         0         0       27d    app          registry:5000/student/capstone-app:initial        app=capstone-app,pod-template-hash=77d974b8b5
+replicaset.apps/capstone-app-7b4c864fb    0         0         0       14h    app          registry:5000/student/capstone-app:496d0a0f10f0   app=capstone-app,pod-template-hash=7b4c864fb
+replicaset.apps/capstone-app-85fc6d899c   0         0         0       7d3h   app          registry:5000/student/capstone-app:bfe17734cc8c   app=capstone-app,pod-template-hash=85fc6d899c
+
+NAME                                READY   STATUS    RESTARTS   AGE   IP           NODE                    NOMINATED NODE   READINESS GATES
+pod/capstone-app-64b8648bc9-jtjll   1/1     Running   0          35m   10.42.1.65   k3d-capstone-server-0   <none>           <none>
+
+NAME                           TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)          AGE   SELECTOR
+service/capstone-app           ClusterIP   10.43.152.202   <none>        80/TCP           27d   app=capstone-app
+service/capstone-app-metrics   NodePort    10.43.3.182     <none>        8080:30081/TCP   13d   app=capstone-app
+
+NAME                                     CLASS     HOSTS                ADDRESS                 PORTS   AGE
+ingress.networking.k8s.io/capstone-app   traefik   capstone.localhost   172.30.0.2,172.30.0.3   80      27d
+
+# ConfigMap (konfigurasi tidak rahasia)
+$ kubectl -n $NS get configmap capstone-app-config -o yaml
+apiVersion: v1
+data:
+  DB_URL: jdbc:postgresql://postgres:5432/capstone
+  DB_USER: capstone
+  OIDC_ISSUER: http://keycloak:8080/realms/capstone
+  OIDC_TOKEN_ISSUER: http://localhost:8081/realms/capstone
+kind: ConfigMap
+metadata:
+  annotations:
+    argocd.argoproj.io/tracking-id: capstone-app:/ConfigMap:capstone/capstone-app-config
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"v1","data":{"DB_URL":"jdbc:postgresql://postgres:5432/capstone","DB_USER":"capstone","OIDC_ISSUER":"http://keycloak:8080/realms/capstone","OIDC_TOKEN_ISSUER":"http://localhost:8081/realms/capstone"},"kind":"ConfigMap","metadata":{"annotations":{"argocd.argoproj.io/tracking-id":"capstone-app:/ConfigMap:capstone/capstone-app-config"},"name":"capstone-app-config","namespace":"capstone"}}
+  creationTimestamp: "2026-10-28T06:04:57Z"
+  name: capstone-app-config
+  namespace: capstone
+  resourceVersion: "29639"
+  uid: e5c29452-ead2-47d1-b78f-fa79e615e1eb
+
+# Secret: hanya nama dan jumlah kunci
+$ kubectl -n $NS get secret
+NAME                  TYPE     DATA   AGE
+capstone-app-secret   Opaque   1      22d
+
+# Probe, resources, image
+$ kubectl -n $NS describe deploy $DEPLOY
+Name:                   capstone-app
+Namespace:              capstone
+CreationTimestamp:      Wed, 28 Oct 2026 13:04:58 +0700
+Labels:                 <none>
+Annotations:            argocd.argoproj.io/tracking-id: capstone-app:apps/Deployment:capstone/capstone-app
+                        deployment.kubernetes.io/revision: 9
+Selector:               app=capstone-app
+Replicas:               1 desired | 1 updated | 1 total | 1 available | 0 unavailable
+StrategyType:           RollingUpdate
+MinReadySeconds:        0
+RollingUpdateStrategy:  25% max unavailable, 25% max surge
+Pod Template:
+  Labels:  app=capstone-app
+  Containers:
+   app:
+    Image:      registry:5000/student/capstone-app:754ea29d6a46
+    Port:       8080/TCP
+    Host Port:  0/TCP
+    Limits:
+      cpu:     500m
+      memory:  512Mi
+    Requests:
+      cpu:      100m
+      memory:   192Mi
+    Liveness:   http-get http://:8080/q/health/live delay=10s timeout=1s period=10s #success=1 #failure=3
+    Readiness:  http-get http://:8080/q/health/ready delay=5s timeout=1s period=5s #success=1 #failure=3
+    Environment Variables from:
+      capstone-app-config  ConfigMap  Optional: false
+      capstone-app-secret  Secret     Optional: false
+    Environment:           <none>
+    Mounts:                <none>
+  Volumes:                 <none>
+  Node-Selectors:          <none>
+  Tolerations:             <none>
+Conditions:
+  Type           Status  Reason
+  ----           ------  ------
+  Available      True    MinimumReplicasAvailable
+  Progressing    True    NewReplicaSetAvailable
+OldReplicaSets:  capstone-app-77d974b8b5 (0/0 replicas created), capstone-app-5647f98fb6 (0/0 replicas created), capstone-app-5bf4449848 (0/0 replicas created), capstone-app-85fc6d899c (0/0 replicas created), capstone-app-5cb6999654 (0/0 replicas created), capstone-app-697dcd75cd (0/0 replicas created), capstone-app-7b4c864fb (0/0 replicas created), capstone-app-76f844986d (0/0 replicas created)
+NewReplicaSet:   capstone-app-64b8648bc9 (1/1 replicas created)
+Events:
+  Type    Reason             Age   From                   Message
+  ----    ------             ----  ----                   -------
+  Normal  ScalingReplicaSet  40m   deployment-controller  Scaled up replica set capstone-app-76f844986d from 0 to 1
+  Normal  ScalingReplicaSet  39m   deployment-controller  Scaled down replica set capstone-app-7b4c864fb from 1 to 0
+  Normal  ScalingReplicaSet  35m   deployment-controller  Scaled up replica set capstone-app-64b8648bc9 from 0 to 1
+  Normal  ScalingReplicaSet  35m   deployment-controller  Scaled down replica set capstone-app-76f844986d from 1 to 0
+
+# Riwayat rollout
+$ kubectl -n $NS rollout history deploy/$DEPLOY; kubectl -n $NS rollout status deploy/$DEPLOY --timeout=10s
+deployment.apps/capstone-app 
+REVISION  CHANGE-CAUSE
+1         <none>
+2         <none>
+3         <none>
+4         <none>
+5         <none>
+6         <none>
+7         <none>
+8         <none>
+9         <none>
+
+deployment "capstone-app" successfully rolled out
+
+# Event terakhir
+$ kubectl -n $NS get events --sort-by=.lastTimestamp | tail -15
+40m         Normal    Started             pod/capstone-app-76f844986d-nr26c    Container started
+40m         Normal    Created             pod/capstone-app-76f844986d-nr26c    Container created
+39m         Normal    Killing             pod/capstone-app-7b4c864fb-hx7rv     Stopping container app
+39m         Normal    SuccessfulDelete    replicaset/capstone-app-7b4c864fb    Deleted pod: capstone-app-7b4c864fb-hx7rv
+39m         Normal    ScalingReplicaSet   deployment/capstone-app              Scaled down replica set capstone-app-7b4c864fb from 1 to 0
+35m         Normal    SuccessfulCreate    replicaset/capstone-app-64b8648bc9   Created pod: capstone-app-64b8648bc9-jtjll
+35m         Normal    Pulling             pod/capstone-app-64b8648bc9-jtjll    Pulling image "registry:5000/student/capstone-app:754ea29d6a46"
+35m         Normal    ScalingReplicaSet   deployment/capstone-app              Scaled up replica set capstone-app-64b8648bc9 from 0 to 1
+35m         Normal    Created             pod/capstone-app-64b8648bc9-jtjll    Container created
+35m         Normal    Pulled              pod/capstone-app-64b8648bc9-jtjll    Successfully pulled image "registry:5000/student/capstone-app:754ea29d6a46" in 1.108s (1.108s including waiting). Image size: 68254319 bytes.
+35m         Normal    Started             pod/capstone-app-64b8648bc9-jtjll    Container started
+35m         Normal    Killing             pod/capstone-app-76f844986d-nr26c    Stopping container app
+35m         Warning   Unhealthy           pod/capstone-app-76f844986d-nr26c    Readiness probe failed: Get "http://10.42.1.64:8080/q/health/ready": dial tcp 10.42.1.64:8080: connect: connection refused
+35m         Normal    SuccessfulDelete    replicaset/capstone-app-76f844986d   Deleted pod: capstone-app-76f844986d-nr26c
+35m         Normal    ScalingReplicaSet   deployment/capstone-app              Scaled down replica set capstone-app-76f844986d from 1 to 0
+
+# Log aplikasi
+$ kubectl -n $NS logs deploy/$DEPLOY --tail=15
+OIDC: JWKS http://keycloak:8080/realms/capstone/protocol/openid-connect/certs, issuer diterima http://localhost:8081/realms/capstone, client capstone-app
+CampusDesk listening on http://0.0.0.0:8080
+auth: token ditolak (ERR_JWS_INVALID: JWS Protected Header is invalid)
+auth: token ditolak (ERR_JWS_INVALID: JWS Protected Header is invalid)
+auth: token ditolak (ERR_JWS_INVALID: Invalid Compact JWS)
+auth: token ditolak (ERR_JWS_INVALID: Invalid Compact JWS)
+
+== 05 CI/CD & GitOps (M4) ==
+
+# Commit aplikasi di Gitea (pemicu CI)
+$ curl -sS --max-time 15 $GITEA_URL/api/v1/repos/$GITEA_USER/capstone-app/commits?limit=1\&stat=false | grep -oE "\"sha\":\"[0-9a-f]{40}\"" | head -1
+"sha":"754ea29d6a4623260f253fbf1e0f605373f08ac9"
+
+# Run CI terakhir
+$ curl -sS --max-time 15 $GITEA_URL/api/v1/repos/$GITEA_USER/capstone-app/actions/tasks?limit=3 | grep -oE "\"(run_number|head_sha|status|display_title|created_at|updated_at)\":(\"[^\"]*\"|[0-9]+)"
+"head_sha":"754ea29d6a4623260f253fbf1e0f605373f08ac9"
+"run_number":13
+"display_title":"Merge pull request #10 from ZerithX/feat/sla-report-metrics-seed"
+"status":"success"
+"created_at":"2026-11-24T06:32:42Z"
+"updated_at":"2026-11-24T06:35:32Z"
+"head_sha":"70ef050084f21108c07a9411b715acca90829426"
+"run_number":12
+"display_title":"chore: add gitattributes for line endings"
+"status":"success"
+"created_at":"2026-11-24T06:29:57Z"
+"updated_at":"2026-11-24T06:31:28Z"
+"head_sha":"496d0a0f10f036ba242c38a12c302356372d2aa0"
+"run_number":11
+"display_title":"Merge pull request #9 from ZerithX/test/authz-matrix"
+"status":"success"
+"created_at":"2026-11-23T16:17:35Z"
+"updated_at":"2026-11-23T16:19:56Z"
+
+# Tag image di GitOps (Gitea)
+$ curl -sS --max-time 15 $GITEA_URL/$GITEA_USER/capstone-gitops/raw/branch/main/overlays/dev/kustomization.yaml | grep -A2 "name: registry"
+  - name: registry:5000/student/capstone-app
+    newName: registry:5000/student/capstone-app
+    newTag: 754ea29d6a46
+
+# Image yang berjalan di cluster
+$ kubectl -n $NS get deploy $DEPLOY -o jsonpath="{.spec.template.spec.containers[0].image}" && echo
+registry:5000/student/capstone-app:754ea29d6a46
+
+# Digest image yang berjalan
+$ kubectl -n $NS get pod -l app=capstone-app -o jsonpath="{.items[0].status.containerStatuses[0].imageID}" && echo
+registry:5000/student/capstone-app@sha256:11b6f94a597d71fed7768a099921b6cdfbfd5d46004a460b5c015926d4334ef7
+
+# Tag di registry
+$ curl -sS --max-time 15 http://127.0.0.1:5001/v2/student/capstone-app/tags/list && echo
+{"name":"student/capstone-app","tags":["d35da363e4c2","70ef050084f2","bfe17734cc8c","496d0a0f10f0","0ccd99d22fab","74e4beb9c509","754ea29d6a46","6aa3092464c0"]}
+
+
+# Argo CD Application
+$ kubectl -n argocd get application $ARGO_APP -o wide
+NAME           SYNC STATUS   HEALTH STATUS   REVISION                                   PROJECT
+capstone-app   Synced        Healthy         119082ba864cc29acbdbe5d9189eec20434633da   default
+
+# Kebijakan sinkronisasi Argo CD
+$ kubectl -n argocd get application $ARGO_APP -o jsonpath="{.spec.source}{\"\n\"}{.spec.syncPolicy}{\"\n\"}"
+{"path":"overlays/dev","repoURL":"http://gitea:3000/student/capstone-gitops.git","targetRevision":"main"}
+{"automated":{"prune":true,"selfHeal":true},"syncOptions":["CreateNamespace=true"]}
+
+# Riwayat deploy Argo CD
+$ kubectl -n argocd get application $ARGO_APP -o jsonpath="{range .status.history[*]}{.deployedAt}{\"  \"}{.revision}{\"\n\"}{end}" | tail -5
+2026-11-23T14:43:27Z  867a927c59fa601a7b643f70946006910c50d7b9
+2026-11-23T15:08:40Z  ebf661a2283084f8c2fed76d35b2853e38d3a7de
+2026-11-23T16:20:20Z  6d59b608a8a7a174fad5838dcb69a3b68132fe65
+2026-11-24T06:33:16Z  fcb037b1f3c07e75ef8e20b054e3f2067252626c
+2026-11-24T06:37:35Z  119082ba864cc29acbdbe5d9189eec20434633da
+
+# Commit aplikasi di balik tag
+$ git -C "$APP_DIR" log --oneline -5
+754ea29 Merge pull request #10 from ZerithX/feat/sla-report-metrics-seed
+180f7e4 docs: SLA report, business metrics, and demo seed in readme
+e114702 feat(seed): demo ticket data for dev (BE-9)
+5f0badd feat(sla): SLA report per unit and business metrics (BE-6, BE-8)
+f811113 fix(db): keep process alive when an idle connection drops
+
+== 06 Security (M6) ==
+
+# Tanpa token: harapan 401
+$ curl -sS --max-time 15 -o /dev/null -w "%{http_code}\n" $APP_URL/api/tickets
+401
+
+# Token palsu: harapan 401
+$ curl -sS --max-time 15 -o /dev/null -w "%{http_code}\n" -H 'Authorization: Bearer palsu' $APP_URL/api/tickets
+401
+
+# usera membuka tiket unit lain: harapan 404
+$ ID=$(curl -sS --max-time 15 -H "Authorization: Bearer $USERB" $APP_URL/api/tickets | grep -oE "\"id\":[0-9]+" | head -1 | cut -d: -f2); [ -n "$ID" ] || { echo "tidak ada tiket tenant-b"; exit 1; }; echo "tiket tenant-b id=$ID"; curl -sS --max-time 15 -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer $USERA" $APP_URL/api/tickets/$ID
+tiket tenant-b id=4
+404
+
+# usera mencoba assign: harapan 403
+$ curl -sS --max-time 15 -o /dev/null -w "%{http_code}\n" -X POST -H "Authorization: Bearer $USERA" $APP_URL/api/tickets/999999999/assign
+403
+
+# operator membuka laporan: harapan 403
+$ curl -sS --max-time 15 -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer $OPERATOR" $APP_URL/api/reports/sla
+403
+
+# Audit log aksi operator
+$ docker exec $PG_CONTAINER psql -U $PG_USER -d $PG_DB -c "select at, actor, role, action, ticket_id, unit_id from audit_log order by id desc limit 8"
+              at               |  actor   |   role   |       action       | ticket_id | unit_id 
+-------------------------------+----------+----------+--------------------+-----------+---------
+ 2026-11-23 16:21:01.321357+00 | operator | operator | STATUS_CLOSED      |         4 |       2
+ 2026-11-23 16:21:01.312245+00 | operator | operator | STATUS_RESOLVED    |         4 |       2
+ 2026-11-23 16:21:01.301749+00 | operator | operator | STATUS_IN_PROGRESS |         4 |       2
+ 2026-11-23 16:21:01.285619+00 | operator | operator | ASSIGN             |         4 |       2
+ 2026-11-23 16:21:01.221615+00 | operator | operator | STATUS_RESOLVED    |         3 |       1
+ 2026-11-23 16:21:01.210596+00 | operator | operator | STATUS_IN_PROGRESS |         3 |       1
+ 2026-11-23 16:21:01.176578+00 | operator | operator | ASSIGN             |         3 |       1
+(7 rows)
+
+
+# File .env yang ter-commit (kosong = baik)
+$ git -C "$APP_DIR" ls-files | grep -E "(^|/)\.env$" || echo "(tidak ada)"
+(tidak ada)
+
+# Port yang dibuka container
+$ docker ps --format "table {{.Names}}\t{{.Ports}}"
+NAMES                   PORTS
+capstone-gitea-runner   
+capstone-grafana        127.0.0.1:3000->3000/tcp
+capstone-prometheus     127.0.0.1:9090->9090/tcp
+k3d-capstone-serverlb   0.0.0.0:8088->80/tcp, [::]:8088->80/tcp, 0.0.0.0:8443->443/tcp, [::]:8443->443/tcp, 0.0.0.0:6550->6443/tcp
+k3d-capstone-agent-0    
+k3d-capstone-server-0   
+capstone-gitea          127.0.0.1:2222->22/tcp, 127.0.0.1:3001->3000/tcp
+capstone-postgres       127.0.0.1:5432->5432/tcp
+capstone-registry       127.0.0.1:5001->5000/tcp
+capstone-keycloak       127.0.0.1:8081->8080/tcp
+
+== 07 Observability & SLO (M5) ==
+
+# Target Prometheus
+$ curl -sS --max-time 15 "$PROM_URL/api/v1/targets?state=active" | grep -oE "\"(scrapeUrl|health|lastScrape|lastError)\":\"[^\"]*\""
+"scrapeUrl":"http://k3d-capstone-server-0:30081/q/metrics"
+"lastError":""
+"lastScrape":"2026-11-24T07:13:15.721948918Z"
+"health":"up"
+"scrapeUrl":"http://localhost:9090/metrics"
+"lastError":""
+"lastScrape":"2026-11-24T07:13:19.465740009Z"
+"health":"up"
+
+# up
+$ curl -sS --max-time 15 -G $PROM_URL/api/v1/query --data-urlencode "query=up" && echo
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"up","environment":"dev","instance":"k3d-capstone-server-0:30081","job":"capstone-app"},"value":[1795504404.874,"1"]},{"metric":{"__name__":"up","instance":"localhost:9090","job":"prometheus"},"value":[1795504404.874,"1"]}]}}
+
+# Metrik bisnis di aplikasi
+$ curl -sS --max-time 15 $APP_URL/q/metrics | grep "^campusdesk"
+campusdesk_tickets_created_total{tenant="tenant-a",priority="KRITIS"} 0
+campusdesk_tickets_created_total{tenant="tenant-a",priority="TINGGI"} 0
+campusdesk_tickets_created_total{tenant="tenant-a",priority="SEDANG"} 0
+campusdesk_tickets_created_total{tenant="tenant-a",priority="RENDAH"} 0
+campusdesk_tickets_created_total{tenant="tenant-b",priority="KRITIS"} 0
+campusdesk_tickets_created_total{tenant="tenant-b",priority="TINGGI"} 0
+campusdesk_tickets_created_total{tenant="tenant-b",priority="SEDANG"} 0
+campusdesk_tickets_created_total{tenant="tenant-b",priority="RENDAH"} 0
+campusdesk_sla_breached_tickets{tenant="tenant-a"} 1
+campusdesk_sla_breached_tickets{tenant="tenant-b"} 1
+
+# Breach SLA di Prometheus
+$ curl -sS --max-time 15 -G $PROM_URL/api/v1/query --data-urlencode "query=campusdesk_sla_breached_tickets" && echo
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"campusdesk_sla_breached_tickets","environment":"dev","instance":"k3d-capstone-server-0:30081","job":"capstone-app","tenant":"tenant-a"},"value":[1795504405.135,"1"]},{"metric":{"__name__":"campusdesk_sla_breached_tickets","environment":"dev","instance":"k3d-capstone-server-0:30081","job":"capstone-app","tenant":"tenant-b"},"value":[1795504405.135,"1"]}]}}
+
+# Request per route dan status (counter)
+$ curl -sS --max-time 15 $APP_URL/q/metrics | grep "^http_server_requests_seconds_count"
+http_server_requests_seconds_count{method="GET",route="/q/health/ready",status="200"} 436
+http_server_requests_seconds_count{method="GET",route="/q/metrics",status="200"} 226
+http_server_requests_seconds_count{method="GET",route="/q/health/live",status="200"} 215
+http_server_requests_seconds_count{method="GET",route="/api/reports/sla",status="200"} 6
+http_server_requests_seconds_count{method="GET",route="/api/reports/sla",status="403"} 4
+http_server_requests_seconds_count{method="GET",route="/api/*",status="401"} 11
+http_server_requests_seconds_count{method="GET",route="/api/units",status="200"} 7
+http_server_requests_seconds_count{method="GET",route="/api/sla-policies",status="200"} 5
+http_server_requests_seconds_count{method="POST",route="/api/tickets",status="400"} 2
+http_server_requests_seconds_count{method="GET",route="/api/tickets",status="200"} 10
+http_server_requests_seconds_count{method="GET",route="/api/tickets/:id",status="404"} 5
+http_server_requests_seconds_count{method="POST",route="/api/tickets/:id/assign",status="403"} 5
+http_server_requests_seconds_count{method="GET",route="/api/tickets/:id",status="200"} 2
+http_server_requests_seconds_count{method="GET",route="/q/swagger-ui",status="200"} 1
+http_server_requests_seconds_count{method="GET",route="/q/openapi",status="200"} 1
+
+# Grafana hidup
+$ curl -sS --max-time 15 $GRAFANA_URL/api/health
+{
+  "database": "ok",
+  "version": "13.2.4",
+  "commit": "0e79aef9d91abf3bdadae9af15763029072fb45b"
+}
+== 08 Reliability & Recovery (M7): kondisi awal, tanpa merusak apa pun ==
+
+# Pod dan jumlah restart
+$ kubectl -n $NS get pod -o wide
+NAME                            READY   STATUS    RESTARTS   AGE   IP           NODE                    NOMINATED NODE   READINESS GATES
+capstone-app-64b8648bc9-jtjll   1/1     Running   0          35m   10.42.1.65   k3d-capstone-server-0   <none>           <none>
+
+# Liveness dan readiness
+$ curl -sS --max-time 15 $APP_URL/q/health/live && echo && curl -sS --max-time 15 $APP_URL/q/health/ready && echo
+{"status":"UP","checks":[]}
+{"status":"UP","checks":[{"name":"database","status":"UP"}]}
+
+# Database yang ada (restore = *_restore_validation)
+$ docker exec $PG_CONTAINER psql -U $PG_USER -d $PG_DB -tAc "select datname, pg_size_pretty(pg_database_size(datname)) from pg_database where not datistemplate order by 1"
+campusdesk_local|7942 kB
+campusdesk_test|8694 kB
+capstone|7918 kB
+postgres|7518 kB
+
+# Jumlah baris (pembanding sebelum/sesudah restore)
+$ docker exec $PG_CONTAINER psql -U $PG_USER -d $PG_DB -c "select (select count(*) from units) units, (select count(*) from sla_policy) sla_policy, (select count(*) from tickets) tickets, (select count(*) from audit_log) audit_log"
+ units | sla_policy | tickets | audit_log 
+-------+------------+---------+-----------
+     2 |          4 |       4 |         7
+(1 row)
+
+
+== 09 Capacity & FinOps (M8) ==
+
+# Pemakaian node
+$ kubectl top nodes
+NAME                    CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)   
+k3d-capstone-agent-0    54m          0%       855Mi           10%         
+k3d-capstone-server-0   114m         0%       1208Mi          15%         
+
+# Pemakaian pod
+$ kubectl -n $NS top pod
+NAME                            CPU(cores)   MEMORY(bytes)   
+capstone-app-64b8648bc9-jtjll   7m           54Mi            
+
+# Requests dan limits
+$ kubectl -n $NS get deploy $DEPLOY -o jsonpath="{.spec.template.spec.containers[0].resources}" && echo
+{"limits":{"cpu":"500m","memory":"512Mi"},"requests":{"cpu":"100m","memory":"192Mi"}}
+
+# Kapasitas node yang sudah dialokasikan
+$ kubectl describe nodes | grep -A8 "Allocated resources"
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests    Limits
+  --------           --------    ------
+  cpu                200m (1%)   0 (0%)
+  memory             140Mi (1%)  170Mi (2%)
+  ephemeral-storage  0 (0%)      0 (0%)
+  hugepages-1Gi      0 (0%)      0 (0%)
+  hugepages-2Mi      0 (0%)      0 (0%)
+--
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests    Limits
+  --------           --------    ------
+  cpu                100m (0%)   500m (2%)
+  memory             192Mi (2%)  512Mi (6%)
+  ephemeral-storage  0 (0%)      0 (0%)
+  hugepages-1Gi      0 (0%)      0 (0%)
+  hugepages-2Mi      0 (0%)      0 (0%)
+
+# Pemakaian container lab
+$ docker stats --no-stream --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}"
+NAME                    CPU %     MEM USAGE / LIMIT
+capstone-gitea-runner   0.00%     202.7MiB / 7.609GiB
+capstone-grafana        2.49%     744.9MiB / 7.609GiB
+capstone-prometheus     0.52%     114.7MiB / 7.609GiB
+k3d-capstone-serverlb   0.00%     34.5MiB / 7.609GiB
+k3d-capstone-agent-0    4.68%     854.4MiB / 7.609GiB
+k3d-capstone-server-0   11.74%    1.163GiB / 7.609GiB
+capstone-gitea          0.22%     214.2MiB / 7.609GiB
+capstone-postgres       0.00%     55.38MiB / 7.609GiB
+capstone-registry       0.00%     21.59MiB / 7.609GiB
+capstone-keycloak       0.15%     739.4MiB / 7.609GiB
+
+Selesai 2026-11-24 14:13:30 SEAST; perintah gagal: 0
+Hasil tersimpan: 11-demo-defense/checks/commands-20261124-141316.txt

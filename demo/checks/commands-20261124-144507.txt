@@ -1,0 +1,165 @@
+CampusDesk - perintah dan output per milestone
+Waktu          : 2026-11-24 14:45:09 SEAST
+capstone-app   : 754ea29   portofolio: 66782ab
+
+== 04 Platform Kubernetes (M3) ==
+
+# Context dan node cluster
+$ kubectl config current-context; kubectl get nodes -o wide
+k3d-capstone
+NAME                    STATUS   ROLES           AGE   VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE           KERNEL-VERSION                      CONTAINER-RUNTIME
+k3d-capstone-agent-0    Ready    <none>          27d   v1.35.5+k3s1   172.30.0.2    <none>        K3s v1.35.5+k3s1   6.18.58.1-microsoft-standard-WSL2   containerd://2.2.3-k3s1
+k3d-capstone-server-0   Ready    control-plane   27d   v1.35.5+k3s1   172.30.0.3    <none>        K3s v1.35.5+k3s1   6.18.58.1-microsoft-standard-WSL2   containerd://2.2.3-k3s1
+-- Enter untuk lanjut --
+# Namespace
+$ kubectl get ns
+NAME              STATUS   AGE
+argocd            Active   27d
+capstone          Active   27d
+capstone-smoke    Active   27d
+default           Active   27d
+kube-node-lease   Active   27d
+kube-public       Active   27d
+kube-system       Active   27d
+-- Enter untuk lanjut --
+# Workload, Service, Ingress
+$ kubectl -n $NS get deploy,rs,pod,svc,ingress -o wide
+NAME                           READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                            SELECTOR
+deployment.apps/capstone-app   1/1     1            1           27d   app          registry:5000/student/capstone-app:754ea29d6a46   app=capstone-app
+
+NAME                                      DESIRED   CURRENT   READY   AGE    CONTAINERS   IMAGES                                            SELECTOR
+replicaset.apps/capstone-app-5647f98fb6   0         0         0       22d    app          registry:5000/student/capstone-app:6aa3092464c0   app=capstone-app,pod-template-hash=5647f98fb6
+replicaset.apps/capstone-app-5bf4449848   0         0         0       14d    app          registry:5000/student/capstone-app:d35da363e4c2   app=capstone-app,pod-template-hash=5bf4449848
+replicaset.apps/capstone-app-5cb6999654   0         0         0       17h    app          registry:5000/student/capstone-app:0ccd99d22fab   app=capstone-app,pod-template-hash=5cb6999654
+replicaset.apps/capstone-app-64b8648bc9   1         1         1       67m    app          registry:5000/student/capstone-app:754ea29d6a46   app=capstone-app,pod-template-hash=64b8648bc9
+replicaset.apps/capstone-app-697dcd75cd   0         0         0       16h    app          registry:5000/student/capstone-app:74e4beb9c509   app=capstone-app,pod-template-hash=697dcd75cd
+replicaset.apps/capstone-app-76f844986d   0         0         0       71m    app          registry:5000/student/capstone-app:70ef050084f2   app=capstone-app,pod-template-hash=76f844986d
+replicaset.apps/capstone-app-77d974b8b5   0         0         0       27d    app          registry:5000/student/capstone-app:initial        app=capstone-app,pod-template-hash=77d974b8b5
+replicaset.apps/capstone-app-7b4c864fb    0         0         0       15h    app          registry:5000/student/capstone-app:496d0a0f10f0   app=capstone-app,pod-template-hash=7b4c864fb
+replicaset.apps/capstone-app-85fc6d899c   0         0         0       7d4h   app          registry:5000/student/capstone-app:bfe17734cc8c   app=capstone-app,pod-template-hash=85fc6d899c
+
+NAME                                READY   STATUS    RESTARTS   AGE   IP           NODE                    NOMINATED NODE   READINESS GATES
+pod/capstone-app-64b8648bc9-9nr5k   1/1     Running   0          17m   10.42.1.66   k3d-capstone-server-0   <none>           <none>
+
+NAME                           TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)          AGE   SELECTOR
+service/capstone-app           ClusterIP   10.43.152.202   <none>        80/TCP           27d   app=capstone-app
+service/capstone-app-metrics   NodePort    10.43.3.182     <none>        8080:30081/TCP   14d   app=capstone-app
+
+NAME                                     CLASS     HOSTS                ADDRESS                 PORTS   AGE
+ingress.networking.k8s.io/capstone-app   traefik   capstone.localhost   172.30.0.2,172.30.0.3   80      27d
+-- Enter untuk lanjut --
+# ConfigMap (konfigurasi tidak rahasia)
+$ kubectl -n $NS get configmap capstone-app-config -o yaml
+apiVersion: v1
+data:
+  DB_URL: jdbc:postgresql://postgres:5432/capstone
+  DB_USER: capstone
+  OIDC_ISSUER: http://keycloak:8080/realms/capstone
+  OIDC_TOKEN_ISSUER: http://localhost:8081/realms/capstone
+kind: ConfigMap
+metadata:
+  annotations:
+    argocd.argoproj.io/tracking-id: capstone-app:/ConfigMap:capstone/capstone-app-config
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"v1","data":{"DB_URL":"jdbc:postgresql://postgres:5432/capstone","DB_USER":"capstone","OIDC_ISSUER":"http://keycloak:8080/realms/capstone","OIDC_TOKEN_ISSUER":"http://localhost:8081/realms/capstone"},"kind":"ConfigMap","metadata":{"annotations":{"argocd.argoproj.io/tracking-id":"capstone-app:/ConfigMap:capstone/capstone-app-config"},"name":"capstone-app-config","namespace":"capstone"}}
+  creationTimestamp: "2026-10-28T06:04:57Z"
+  name: capstone-app-config
+  namespace: capstone
+  resourceVersion: "29639"
+  uid: e5c29452-ead2-47d1-b78f-fa79e615e1eb
+-- Enter untuk lanjut --
+# Secret: hanya nama dan jumlah kunci
+$ kubectl -n $NS get secret
+NAME                  TYPE     DATA   AGE
+capstone-app-secret   Opaque   1      22d
+-- Enter untuk lanjut --
+# Probe, resources, image
+$ kubectl -n $NS describe deploy $DEPLOY
+Name:                   capstone-app
+Namespace:              capstone
+CreationTimestamp:      Wed, 28 Oct 2026 13:04:58 +0700
+Labels:                 <none>
+Annotations:            argocd.argoproj.io/tracking-id: capstone-app:apps/Deployment:capstone/capstone-app
+                        deployment.kubernetes.io/revision: 9
+Selector:               app=capstone-app
+Replicas:               1 desired | 1 updated | 1 total | 1 available | 0 unavailable
+StrategyType:           RollingUpdate
+MinReadySeconds:        0
+RollingUpdateStrategy:  25% max unavailable, 25% max surge
+Pod Template:
+  Labels:  app=capstone-app
+  Containers:
+   app:
+    Image:      registry:5000/student/capstone-app:754ea29d6a46
+    Port:       8080/TCP
+    Host Port:  0/TCP
+    Limits:
+      cpu:     500m
+      memory:  512Mi
+    Requests:
+      cpu:      100m
+      memory:   192Mi
+    Liveness:   http-get http://:8080/q/health/live delay=10s timeout=1s period=10s #success=1 #failure=3
+    Readiness:  http-get http://:8080/q/health/ready delay=5s timeout=1s period=5s #success=1 #failure=3
+    Environment Variables from:
+      capstone-app-config  ConfigMap  Optional: false
+      capstone-app-secret  Secret     Optional: false
+    Environment:           <none>
+    Mounts:                <none>
+  Volumes:                 <none>
+  Node-Selectors:          <none>
+  Tolerations:             <none>
+Conditions:
+  Type           Status  Reason
+  ----           ------  ------
+  Progressing    True    NewReplicaSetAvailable
+  Available      True    MinimumReplicasAvailable
+OldReplicaSets:  capstone-app-77d974b8b5 (0/0 replicas created), capstone-app-5647f98fb6 (0/0 replicas created), capstone-app-5bf4449848 (0/0 replicas created), capstone-app-85fc6d899c (0/0 replicas created), capstone-app-5cb6999654 (0/0 replicas created), capstone-app-697dcd75cd (0/0 replicas created), capstone-app-7b4c864fb (0/0 replicas created), capstone-app-76f844986d (0/0 replicas created)
+NewReplicaSet:   capstone-app-64b8648bc9 (1/1 replicas created)
+Events:
+  Type    Reason             Age   From                   Message
+  ----    ------             ----  ----                   -------
+  Normal  ScalingReplicaSet  15m   deployment-controller  Scaled up replica set capstone-app-64b8648bc9 from 1 to 3
+  Normal  ScalingReplicaSet  15m   deployment-controller  Scaled down replica set capstone-app-64b8648bc9 from 3 to 1
+-- Enter untuk lanjut --
+# Riwayat rollout
+$ kubectl -n $NS rollout history deploy/$DEPLOY; kubectl -n $NS rollout status deploy/$DEPLOY --timeout=10s
+deployment.apps/capstone-app 
+REVISION  CHANGE-CAUSE
+1         <none>
+2         <none>
+3         <none>
+4         <none>
+5         <none>
+6         <none>
+7         <none>
+8         <none>
+9         <none>
+
+deployment "capstone-app" successfully rolled out
+-- Enter untuk lanjut --
+# Event terakhir
+$ kubectl -n $NS get events --sort-by=.lastTimestamp | tail -15
+15m         Normal    SuccessfulCreate    replicaset/capstone-app-64b8648bc9   Created pod: capstone-app-64b8648bc9-jvtvc
+15m         Normal    SuccessfulDelete    replicaset/capstone-app-64b8648bc9   Deleted pod: capstone-app-64b8648bc9-zmrws
+15m         Normal    SuccessfulDelete    replicaset/capstone-app-64b8648bc9   Deleted pod: capstone-app-64b8648bc9-jvtvc
+15m         Normal    Pulling             pod/capstone-app-64b8648bc9-zmrws    Pulling image "registry:5000/student/capstone-app:754ea29d6a46"
+15m         Normal    Pulled              pod/capstone-app-64b8648bc9-zmrws    Successfully pulled image "registry:5000/student/capstone-app:754ea29d6a46" in 26ms (26ms including waiting). Image size: 68254319 bytes.
+15m         Normal    Created             pod/capstone-app-64b8648bc9-zmrws    Container created
+15m         Normal    Started             pod/capstone-app-64b8648bc9-zmrws    Container started
+15m         Normal    ScalingReplicaSet   deployment/capstone-app              Scaled down replica set capstone-app-64b8648bc9 from 3 to 1
+15m         Normal    Pulling             pod/capstone-app-64b8648bc9-jvtvc    Pulling image "registry:5000/student/capstone-app:754ea29d6a46"
+15m         Normal    Killing             pod/capstone-app-64b8648bc9-zmrws    Stopping container app
+15m         Normal    Started             pod/capstone-app-64b8648bc9-jvtvc    Container started
+15m         Normal    Created             pod/capstone-app-64b8648bc9-jvtvc    Container created
+15m         Normal    Pulled              pod/capstone-app-64b8648bc9-jvtvc    Successfully pulled image "registry:5000/student/capstone-app:754ea29d6a46" in 2.506s (2.506s including waiting). Image size: 68254319 bytes.
+15m         Normal    Killing             pod/capstone-app-64b8648bc9-jvtvc    Stopping container app
+15m         Warning   Unhealthy           pod/capstone-app-64b8648bc9-jvtvc    Readiness probe failed: Get "http://10.42.0.242:8080/q/health/ready": dial tcp 10.42.0.242:8080: connect: connection refused
+-- Enter untuk lanjut --
+# Log aplikasi
+$ kubectl -n $NS logs deploy/$DEPLOY --tail=15
+OIDC: JWKS http://keycloak:8080/realms/capstone/protocol/openid-connect/certs, issuer diterima http://localhost:8081/realms/capstone, client capstone-app
+CampusDesk listening on http://0.0.0.0:8080
+-- Enter untuk lanjut --
+Selesai 2026-11-24 14:45:19 SEAST; perintah gagal: 0
+Hasil tersimpan: 11-demo-defense/checks/commands-20261124-144507.txt

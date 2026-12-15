@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1794292447102,
+      "tag": "0000_create_units",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794295944352,
+      "tag": "0001_sla_policy",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795445468068,
+      "tag": "0002_tickets",
+      "breakpoints": true
+    }
+  ]
+}

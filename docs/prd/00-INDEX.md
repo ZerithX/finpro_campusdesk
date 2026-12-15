@@ -27,47 +27,47 @@ Legenda: ✅ selesai dengan bukti · 🟡 sebagian / menunggu review · ⬜ belu
 | BE-2 | Auth + TenantContext | Radya | ✅ | app PR #5; `03-application-data/BE-2_auth-cluster.md`; ADR-012 Diterima |
 | BE-3 | Migrasi `tickets` + `audit_log` | Radya | ✅ | app PR #6; `03-application-data/BE-3_BE-4_tiket-cluster.md` |
 | BE-4 | Tiket + filter tenant | Radya | ✅ | app PR #7; file sama dengan BE-3 |
-| BE-5 | Alur status + assign + audit | Radya | 🟡 | app PR #8; `06-security/BE-5_BE-7_alur-authz.md`; kesesuaian ADR-004 menunggu C |
+| BE-5 | Alur status + assign + audit | Radya | ✅ | app PR #8; `06-security/BE-5_BE-7_alur-authz.md`; ADR-004 Diterima |
 | BE-6 | Laporan SLA | Radya | ✅ | app PR #10; `07-observability-slo/BE-8_BE-6_metrik-laporan-cluster.md` |
-| BE-7 | Tes negatif authz | Radya | 🟡 | app PR #9 (14 tes matriks); pemeriksaan matriks oleh C (SEC-2) belum |
+| BE-7 | Tes negatif authz | Radya | ✅ | app PR #9 (14/14 tes Vitest lulus); matriks lengkap di `06-security/SEC-2_matriks-authz.md` |
 | BE-8 | Metrik bisnis | Radya | ✅ | app PR #10; file sama dengan BE-6 |
 | BE-9 | Seed data demo | Radya | ✅ | `03-application-data/BE-9_seed-cluster.md` (20 tiket `[demo]` di DB cluster `capstone`, idempotent); persistensi hapus pod: `03-application-data/M2_persistensi-hapus-pod.md` |
 | BE-10 | ADR backend | Radya | ✅ | ADR-001, 005, 009, 012, 014 semuanya *Diterima* (2 Des) |
 | PD-1 | ConfigMap OIDC | Radya (ganti B) | ✅ | gitops Gitea PR #2 `da85b12` |
 | PD-2 | Bukti M3 | B | 🟡 | `04-platform-kubernetes/PD-2_*.md` (7 file, 24 Nov); file menyebut lab lokal B, belum lab resmi |
-| PD-3 | Traceability + QS6 | B | ⬜ | `05-ci-cd-gitops/` hanya README + 2 screenshot 1 Nov. Data pendukung: sinkronisasi gitops 28 Nov di `PROGRESS.md` |
-| PD-4 | Latihan rollback | B + Radya | ⬜ | |
-| PD-5 | ADR platform | B | 🟡 | ADR 006, 007, 008, 010, 011, 013 ditulis (PR #4 docs), status Draf menunggu review |
+| PD-3 | Traceability + QS6 | B | ✅ | `05-ci-cd-gitops/PD-3_traceability-qs6.md` (tabel commit→digest→GitOps→Argo CD→RS + QS6) |
+| PD-4 | Latihan rollback | B + Radya | ✅ | `05-ci-cd-gitops/PD-4_rollback-gitops.md` (`f928574` rollback 217,38s → `c7276dd` roll-forward ~5m15s) |
+| PD-5 | ADR platform | B | ✅ | ADR 006, 007, 008, 010, 011, 013 semuanya *Diterima* (3 Des) |
 | PD-6 | `.gitattributes` | B | ✅ | app `70ef050`, gitops PR #3; sampai ke Gitea lewat gitops PR #5 `6ad1e4d` (28 Nov) |
-| PD-7 | Tag rilis | B | ⬜ | belum ada tag di kedua repo |
-| SEC-1 | Export realm + bukti token | C | 🟡 | docs PR #5, `06-security/SEC-1_isi-token.md`; export realm belum |
-| SEC-2 | Matriks authz | C + Radya | ⬜ | tes ada (BE-7), dokumen matriks C belum |
-| SEC-3 | Analisis Trivy | C | ⬜ | data awal di PROGRESS (run 11: 6 HIGH, 0 CRITICAL) |
-| SEC-4 | Review secret | C | ⬜ | |
-| SEC-5 | Ancaman/kontrol B1–B7 | C | ⬜ | `02-architecture/boundaries.md` masih draf |
-| SEC-6 | ADR keamanan | C | ⬜ | ADR 002, 003, 004, 015 masih Draf (menunggu owner) |
-| SEC-7 | User DB non-superuser | C + Radya | ⬜ | *sebaiknya* |
+| PD-7 | Tag rilis | B | ✅ | `05-ci-cd-gitops/PD-7_tag-rilis.md` (`v0.1.0` → `754ea29` → `754ea29d6a46`, pushed ke Gitea & GitHub) |
+| SEC-1 | Export realm + bukti token | C | ✅ | `06-security/SEC-1_isi-token.md` + `06-security/keycloak/realm-capstone.json` (tanpa secret) |
+| SEC-2 | Matriks authz | C + Radya | ✅ | `06-security/SEC-2_matriks-authz.md` (14/14 tes Vitest + `curl` 401/403/404/200 di cluster) |
+| SEC-3 | Analisis Trivy | C | ✅ | `06-security/SEC-3_trivy-analisis.md` (0 CRITICAL, 32 HIGH: 7 Alpine + 25 Node, 3 prioritas & keputusan) |
+| SEC-4 | Review secret | C | ✅ | `06-security/SEC-4_review-secret.md` (84 commit di 3 repo, 0 secret asli) |
+| SEC-5 | Ancaman/kontrol B1–B7 | C | ✅ | `06-security/SEC-5_boundaries-kontrol.md` + `02-architecture/boundaries.md` (termasuk 5 risiko sisa wajib) |
+| SEC-6 | ADR keamanan | C | ✅ | ADR 002, 003, 004, 015 semuanya *Diterima* (3 Des) |
+| SEC-7 | User DB non-superuser | C + Radya | ✂️ | *sebaiknya* — tidak diterapkan di lab; dicatat sebagai risiko sisa T6 di SEC-5 |
 | REL-1 | Hapus pod | B | ✅ | `08-reliability-recovery/REL-1_hapus-pod.md` (pulih 8,3 detik; data utuh) |
 | REL-2 | Drift → self-heal | B | ✅ | `08-reliability-recovery/REL-2_drift-self-heal.md` (scale 3→1 oleh Argo CD ~1–2 detik) |
 | REL-3 | Database mati | B (+ C) | ✅ | `08-reliability-recovery/REL-3_db-mati.md` (readiness turun 13,92s, Prometheus `up=0`, pulih 5,41s, 0 restart) |
 | REL-4 | Backup → restore → validasi | B + Radya | ✅ | `08-reliability-recovery/REL-4_restore-validasi.md` (RTO 2,08s, 4 tabel identik 100%; temuan skrip `.ps1` dicatat) |
 | REL-5 | Restore dengan data tiket | B | ✅ | Tercakup di `08-reliability-recovery/REL-4_restore-validasi.md` (27 tiket & 43 audit_log tervalidasi) |
-| OPS-1 | Dokumen SLI/SLO | C | ⬜ | data pendukung: `07-observability-slo/observations/observe-20261124-130215.txt` |
-| OPS-2 | Runbook | C | ⬜ | |
-| OPS-3 | Panel tiket per unit | C | ⬜ | metrik BE-8 sudah tersedia |
-| CAP-1 | Uji beban | C | ⬜ | |
-| CAP-2 | Rightsizing | B | ⬜ | |
-| CAP-3 | Model biaya | C | ⬜ | |
-| CAP-4 | Roadmap | C | ⬜ | |
-| CAP-5 | Evaluasi kemampuan lanjutan | C | ⬜ | *sebaiknya* |
-| FD-1 | Tutup M0 | C | ⬜ | `01-business/approval.md` masih PENDING |
-| FD-2 | Koleksi API + demo script | B | ⬜ | skrip bantu demo ada di `scripts/milestone-checks/` (sebagian belum di-commit) |
-| FD-3 | Rapikan evidence | pemilik folder | 🟡 | 28 Nov: `docs/` dirapikan; `milestone_p13/` belum dipindah (lihat README-nya) |
-| FD-4 | Laporan final | semua | ⬜ | |
-| FD-5 | Refleksi individu | masing-masing | ⬜ | |
-| FD-6 | Struktur submission | Radya | ⬜ | |
-| FD-7 | Gladi | semua | ⬜ | jadwal Min 29 dan Sel 1 Des |
-| FD-8 | Checklist §16 | C | ⬜ | |
+| OPS-1 | Dokumen SLI/SLO | C | ✅ | `07-observability-slo/OPS-1_sli-slo.md` (tabel SLI/SLO + PromQL + observasi live) |
+| OPS-2 | Runbook | C | ✅ | `07-observability-slo/OPS-2_runbook.md` (skenario DOWN/non-5xx pakai REL-3 + skenario SLA turun) |
+| OPS-3 | Panel tiket per unit | C | ✅ | `07-observability-slo/OPS-3_panel-bisnis.md` + `campusdesk-service-health.json` v2 (12 panel) |
+| CAP-1 | Uji beban | C | ✅ | `09-capacity-finops/CAP-1_uji-beban.md` (20 VU × 120s: 25.240 req, 210,31 RPS, 0% err, p95 192,07ms, CPU 502m, Mem 51Mi) |
+| CAP-2 | Rightsizing | B | ✅ | `09-capacity-finops/CAP-2_rightsizing.md` (CPU mentok 500m, Mem 51Mi/512Mi; usulan 200m/1000m & 96Mi/256Mi) |
+| CAP-3 | Model biaya | C | ✅ | `09-capacity-finops/CAP-3_model-biaya.md` (DigitalOcean $54/bln, $27/tenant, $0,108/tiket vs CloudStack) |
+| CAP-4 | Roadmap | C | ✅ | `09-capacity-finops/CAP-4_CAP-5_roadmap-hpa.md` (2 risiko sisa, 5 prioritas, backlog, migrasi CloudStack) |
+| CAP-5 | Evaluasi kemampuan lanjutan | C | ✅ | `09-capacity-finops/CAP-4_CAP-5_roadmap-hpa.md` §4 (evaluasi HPA & keputusan) |
+| FD-1 | Tutup M0 | C | ✅ | `01-business/approval.md` diperbarui (DISETUJUI DENGAN CATATAN) |
+| FD-2 | Koleksi API + demo script | B | ✅ | `11-demo-defense/api/campusdesk.http` & `11-demo-defense/demo-script.md` (13 langkah) |
+| FD-3 | Rapikan evidence | pemilik folder | ✅ | `docs/` dirapikan (28 Nov); gambar `milestone_p13/` dipindah ke `03-`/`04-`/`05-`/`07-` (`p13/`) (3 Des) |
+| FD-4 | Laporan final | semua | ✅ | `final-report.pdf` (di root) & `11-demo-defense/final-report.md` lengkap 12 bagian (§15.1) |
+| FD-5 | Refleksi individu | masing-masing | 🟡 | `individual-reflections/radya.md` terisi; `anggota-b.md` & `anggota-c.md` tinggal dilengkapi B & C |
+| FD-6 | Struktur submission | Radya | ✅ | Root `docs-finpro` dilengkapi `final-report.pdf`, `individual-reflections/`, & tabel pemetaan §15 di `README.md` |
+| FD-7 | Gladi | semua | ⬜ | Siap gladi menggunakan `11-demo-defense/demo-script.md` |
+| FD-8 | Checklist §16 | C | ✅ | `11-demo-defense/checklist.md` (18 butir Guideline §16 bertautan ke bukti nyata) |
 
 ## Ketergantungan utama
 

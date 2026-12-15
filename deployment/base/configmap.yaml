@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: capstone-app-config
+  namespace: capstone
+data:
+  DB_URL: jdbc:postgresql://postgres:5432/capstone
+  DB_USER: capstone
+  # ADR-012: dua nilai karena pod dan laptop melihat Keycloak dari alamat berbeda.
+  # Pod mengambil kunci publik (JWKS) lewat service keycloak:8080 di jaringan capstone-net
+  # (host.k3d.internal:8081 ditolak karena Keycloak hanya bind ke localhost, temuan T10).
+  OIDC_ISSUER: http://keycloak:8080/realms/capstone
+  # Nilai klaim `iss` di token yang diterima. Token selalu diambil lewat localhost:8081;
+  # token dari 127.0.0.1:8081 punya iss berbeda dan akan ditolak 401.
+  OIDC_TOKEN_ISSUER: http://localhost:8081/realms/capstone
